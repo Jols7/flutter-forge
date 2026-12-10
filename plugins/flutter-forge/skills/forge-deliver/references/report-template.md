@@ -21,8 +21,18 @@ Creados (n) · Modificados (m) — lista agrupada por capa, con rutas.
 
 ## Diseño
 Componentes reutilizados / extendidos / creados · tokens sin equivalente (gaps y quién decide).
-Fidelidad visual: veredicto (`pass` · `pass-with-accepted` · `fail`), diferencias aceptadas con su motivo, defectos y responsable.
-Responsividad: hallazgos de `check_responsive.py` pendientes y resultado de la matriz (tamaños × escala de texto).
+
+## Fidelidad (fase 9)
+Veredicto: `fail` · estados comparados 6/7 · copy 2 · íconos 1 · matriz responsiva: falló (detalle en `design.md`).
+<!-- skipped → "Sin design.md: fidelidad omitida (no design)". unverified → el motivo (sin SDK) y qué capas sí corrieron. -->
+| Estado | Veredicto | Captura (Figma · código) | Diferencias aceptadas | Defectos abiertos (dueño) |
+|---|---|---|---|---|
+| nueva transferencia · resultado | pass-with-accepted | `refs/new-transfer-result.png` · `refs/impl/new-transfer-result.png` | familia Montserrat → DMSans (gap D-4) | — |
+| nueva transferencia · cargando | fail | `refs/new-transfer-loading.png` · `refs/impl/new-transfer-loading.png` | — | skeleton con ancho fijo 280 (forge-presentation) |
+| nueva transferencia · error | fail | `refs/new-transfer-error.png` · `refs/impl/new-transfer-error.png` | — | texto faltante "Reintentar" (forge-l10n) |
+Íconos: variante (`_outlined` / `_rounded` / `Symbols.*`) y diferencias de `check_icons.py`. Copy: `check_copy.py`.
+Responsividad: hallazgos de `check_responsive.py` pendientes y resultado de la matriz (320/390/768 dp × 1.0/1.5/2.0, todos los estados).
+Retorno al dueño: 1 (forge-presentation / forge-l10n); los defectos que persisten pasan a la revisión.
 
 ## Contrato
 Endpoints (real / mock-agreed) · **Rutas mockeadas:** `POST transfers` (quitar cuando exista).

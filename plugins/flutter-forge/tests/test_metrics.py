@@ -184,6 +184,16 @@ class RunMetricsTest(unittest.TestCase):
         self.assertNotIn("fake", names)
         self.assertFalse(any("phase_log" in w for w in data["warnings"]))
 
+    def test_forge_figma_after_the_build_counts_as_fidelity(self):
+        import datetime as dt
+        when = [dt.datetime(2026, 1, 10, 10, m) for m in range(5)]
+        session = {"markers": [(when[0], "forge-figma"), (when[1], "forge-presentation"),
+                               (when[3], "forge-figma"), (when[4], "forge-e2e")]}
+        phases = [p for _, p in run_metrics.phase_markers(session, [(when[2], "tests")])]
+        self.assertEqual(phases, ["design", "presentation", "tests", "fidelity", "e2e"])
+        logged = run_metrics.phase_markers({"markers": []}, [(when[0], "design"), (when[3], "fidelity")])
+        self.assertEqual([p for _, p in logged], ["design", "fidelity"])
+
     def test_missing_cost_state_marks_incomplete(self):
         self.session("ffff6666", [call(21, "f1", tools=[tool("Read", file_path="/x/" + RUN_PATH)])])
         data = self.report()

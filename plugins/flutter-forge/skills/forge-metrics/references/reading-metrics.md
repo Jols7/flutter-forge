@@ -7,7 +7,7 @@
 | Total and per-model cost, tokens | `cost-state` of each closed session | Official, at API prices |
 | Model time | `totalAPIDuration` of `cost-state` | Official |
 | Phase cost | Official total split by each call's weighted tokens | Estimate |
-| Phase boundaries | `phase_log` in `state.json`, then forge skill and reviewer calls | Exact with `phase_log`; without it, fix and report fall inside `review` |
+| Phase boundaries | `phase_log` in `state.json`, then forge skill and reviewer calls | Exact with `phase_log`; without it, fix and report fall inside `review`, and a `forge-figma` call after data, presentation, l10n or tests counts as `fidelity` |
 | Active time | Gaps between transcript events, each capped at 3 minutes | Approximation; includes short human pauses |
 | Tool time | From each tool call to its result; background work ends early | Lower bound |
 | Waiting | From the last reply to the next real prompt | Person plus background jobs; never call it human time alone |

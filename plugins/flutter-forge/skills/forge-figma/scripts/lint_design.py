@@ -19,6 +19,10 @@ the design was read correctly, only whether the file is complete and consistent.
   ref-missing         a capture listed in References does not exist next to the
                       design.md (or in --refs-dir)                                  [error]
   no-captures         References lists no capture at all                            [error]
+  capture-column      the References table has no `Capture` column                  [error]
+  state-no-capture    a row of a States table has no capture in References (matched
+                      by node id, else by state name)                               [error]
+  icons-missing       Measures mentions an icon and there is no Icons section       [warn]
   hex-outside-tokens  a #rrggbb literal outside Tokens/Gaps/References             [warn]
 
 Section names accept the English headings of the template and their Spanish forms. Read-only,
@@ -43,6 +47,8 @@ SECTIONS = {
     "measures": ["measures", "medidas"],
     "responsive": ["responsive behavior", "responsive", "comportamiento responsivo"],
     "references": ["references", "referencias", "captures", "capturas"],
+    "copy": ["copy", "textos", "texts"],
+    "icons": ["icons", "íconos", "iconos"],
 }
 REQUIRED = ["tokens", "components", "screens", "measures", "responsive", "references"]
 DECISIONS = ("reuse", "extend", "create")
@@ -142,12 +148,30 @@ def lint(path: str, root: Optional[str], refs_dir: Optional[str]) -> dict:
 
     refs = sections.get("references", "")
     images = sorted(set(IMAGE.findall(refs)))
+    header = next((line for line in refs.splitlines() if line.strip().startswith("|")), "")
+    if "references" in sections and header and not re.search(r"\b(capture|captura)s?\b", header, re.I):
+        add("capture-column", "error", "the References table has no `Capture` column")
+    ref_rows = [r for r in table_rows(refs) if any(IMAGE.search(c) for c in r)]
+    for block in re.findall(r"^#{3,4}\s+(?:States|Estados)\b.*?(?=^#{1,4}\s|\Z)", screens, flags=re.M | re.S):
+        for row in table_rows(block):
+            if not row or not row[0]:
+                continue
+            found = NODE.search(row[1]) if len(row) > 1 else None
+            node = found.group(0).replace("-", ":") if found else None
+            name = norm(row[0])
+            hit = any((node and node in {n.replace("-", ":") for n in NODE.findall(" ".join(r))}) or name in norm(r[0])
+                      for r in ref_rows)
+            if not hit:
+                add("state-no-capture", "error", "state `%s`%s has no capture in References" % (row[0], " (node %s)" % node if node else ""))
     if "references" in sections and not images:
         add("no-captures", "error", "References lists no capture (png/jpg/webp)")
     base = refs_dir or os.path.dirname(os.path.abspath(path))
     for image in images:
         if not os.path.exists(os.path.join(base, image)) and not os.path.exists(os.path.join(refs_dir or base, os.path.basename(image))):
             add("ref-missing", "error", "capture %s not found under %s" % (image, base))
+
+    if "icons" not in sections and any(re.search(r"\b(icon|ícono|icono)s?\b", r[0], re.I) for r in table_rows(sections.get("measures", ""))):
+        add("icons-missing", "warn", "Measures mentions an icon but there is no Icons section (glyph, family, FILL, constant)")
 
     outside = "\n".join(v for k, v in sections.items() if k not in ("tokens", "gaps", "references"))
     stray = sorted(set(HEX.findall(outside)))

@@ -62,7 +62,8 @@ The sections are:
 12. navigation
 13. dependencies
 14. comments
-15. responsiveness and design fidelity
+15. responsiveness and design fidelity (the fidelity verdict is read from `design.md`, never
+    recomputed: see the checklist)
 
 ## Step 3 — Design lenses
 

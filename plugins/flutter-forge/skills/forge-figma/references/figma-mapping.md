@@ -58,8 +58,44 @@ conversion. Confirm that the getter exists before you use it.
 | Bottom sheet | `showModalBottomSheet` with the project's sheet wrapper |
 | Dialog | `showDialog` + `AlertDialog` (or catalog modal) |
 | Skeleton / shimmer | project skeleton widget, or simple placeholder boxes with `colorScheme.surfaceContainerHighest` |
-| Icon (Material Symbols) | `Icons.<name>` / `Symbols.<name>` if the project uses material_symbols_icons |
+| Icon (Material Symbols / Material Icons) | § Icons below: never from the capture |
 | Snackbar / toast | `ScaffoldMessenger.of(context).showSnackBar` (or project helper) |
+
+## Icons
+
+**Read, do not infer.** A Material Symbols icon is a **text node** drawn with a font ligature; its layer
+is named `icon/<name>` (metadata). For every text node with an `icon/*` layer or a `Material Symbols *` /
+`Material Icons *` font family, read from the design context:
+- the **glyph**: the ligature text of the node (when the context does not show it, the name after
+  `icon/`);
+- the **family**: `Outlined`, `Rounded` or `Sharp`, from `font-family` (`'Material_Symbols_Rounded:Regular'`
+  → Rounded);
+- **FILL**, **wght** and **GRAD** from `fontVariationSettings` (`"FILL" 0, "GRAD" 0`); an axis the context
+  omits takes the font's default (FILL 0, wght 400, GRAD 0) tagged `[inferido: default de la fuente]`.
+
+Never take the variant from the capture (a thin outline and a filled glyph look alike at 24 dp) or from
+the story ("Material Symbols Rounded" does not say FILL). The design wins over the story; write the
+difference in "Differences design ↔ story".
+
+**Flutter's names are not Figma's.** `Icons.<glyph>_rounded` is the **filled** glyph with rounded corners;
+it is not Material Symbols Rounded with FILL 0. Material Icons has no unfilled rounded or sharp set.
+
+| Design | `design.icons.package: material_icons` (default) | `material_symbols` |
+|---|---|---|
+| FILL 0, any family | `Icons.<glyph>_outlined` (exact for Outlined; approximate for Rounded and Sharp: corners differ) | `Symbols.<glyph>` (Outlined) · `Symbols.<glyph>_rounded` · `Symbols.<glyph>_sharp`, `fill: 0` — exact |
+| FILL 1, Outlined | `Icons.<glyph>` (Filled) | `Symbols.<glyph>`, `fill: 1` — exact |
+| FILL 1, Rounded / Sharp | `Icons.<glyph>`; `Icons.<glyph>_rounded` / `_sharp` only with `design.icons.fill_policy: family` | `Symbols.<glyph>_rounded` / `_sharp`, `fill: 1` — exact |
+
+- `wght` and `GRAD` other than 400 / 0 are expressible only with `material_symbols` (`Icon(weight:, grade:)`
+  or `IconTheme`); with Material Icons they are an accepted difference, written down.
+- Use `material_symbols` only when the profile says so (`design.icons.package`), which `forge-profile`
+  sets when the package is declared **and used** in the code. A declared but unused package is not a
+  decision: map to Material Icons and propose it as a gap.
+- **Verify every constant** against the SDK the project uses (`packages/flutter/lib/src/material/icons.dart`,
+  resolved through `.dart_tool/package_config.json`) or the package's `lib/symbols.dart`. Some glyphs have
+  no `_outlined` variant: that is a gap `D-n` with a decision, never a literal codepoint or a guessed name.
+  `scripts/check_icons.py` does this check.
+- Write every icon in `design.md` § Icons (element, glyph, family, FILL, constant, source).
 
 ## States in Figma → states in code
 

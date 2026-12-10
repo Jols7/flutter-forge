@@ -92,28 +92,29 @@ structural or repeats. Record the choice in the Components table.
 
 ## 6. Verdict
 
-A screen or state ends with one verdict, written in `design.md` (Accepted differences) and in the
-run report:
+**Every state** ends with one verdict, written in `design.md` (Accepted differences and verdict) and
+in the run report:
 
 - `pass`: nothing outside the table.
 - `pass-with-accepted`: only accepted differences, each listed with its reason.
 - `fail`: at least one defect; list them with the owner (`forge-figma` for a missing measure,
-  `forge-presentation` for an implementation drift).
+  `forge-presentation` for an implementation drift, layout or icon; `forge-l10n` for a text;
+  `forge-requirements` when the story must decide the text).
+- `unverified`: the state could not be rendered (no SDK, it does not build in a test). Never `pass`.
+- `skipped`: the run had no `design.md` (recorded by `forge-deliver`, never silent).
 
-How to verify, cheapest first:
-1. **Static.** Compare the Measures table with the code, element by element (reads files, no run).
-   This found most of the BIT-013 differences.
-2. **Visual.** Render the result with a throwaway widget test at the design's frame size and compare
-   it by eye with the reference capture in `refs/`, only for the key screen and the states that change
-   layout. This is agent-guided (about a minute); there are no pixel goldens or `forge-e2e` captures.
-   It caught an implementation drift the static pass could not (BIT-013 phase 3).
-3. **Responsive.** Render at the sizes and text scales above and look for overflow (a widget test or
-   the project's own harness). `forge-audit` and `forge-tests` automate this in phase 2.
+How to verify: three layers, **all mandatory**, in this order — static (Measures, Tokens, Copy, Icons,
+with `scripts/check_copy.py` and `scripts/check_icons.py`), visual (a throwaway widget test renders each
+state with the project's theme, texts and test fixtures, compared with its capture) and responsive (every
+state at 320/390/768 dp × text scale 1.0/1.5/2.0). The method, the render recipe (fonts included) and the
+defect table are in `references/visual-verify.md`. There are no pixel goldens and no `forge-e2e`
+captures. The static pass found most of the BIT-013 differences; the render caught the drifts it could
+not (BIT-013 phase 3; a missing text, a fixed-width skeleton and the wrong icon variant in a later run).
 
 ## 7. Reference captures
 
-Always capture the reference, one per screen and per state that changes layout, at the node's natural
-size. `get_screenshot` renders the frame **with its canvas margin or shadow** (a 390×844 frame comes back
+Always capture the reference, one per screen and **per state that has a node** (not only the states that
+change layout: the render of every state is compared with its capture), at the node's natural size. `get_screenshot` renders the frame **with its canvas margin or shadow** (a 390×844 frame comes back
 as 410×864, and `contentsOnly` does not change it): keep the file as is and write its size in References;
 do not crop by hand. Save them under `<design folder>/refs/<screen>-<state>.png` and list them in References.
 They are local by default (`design.screenshots: local`, add `refs/` to `.gitignore`); `commit`

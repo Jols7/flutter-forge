@@ -6,6 +6,46 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-09
+
+Additive for the orchestrator contract (`result.json` keeps `schema: 1`; every new field is optional), with
+one behavior change: `forge-deliver` has a new phase, so **`phases` / `phases_completed` gain `fidelity`**
+and the pipeline has 13 phases instead of 12. Orchestrators that hardcode the phase list must add it.
+
+### Changed
+- **Behavior change: mandatory `fidelity` phase** (ADR 0012). `forge-deliver` runs it as phase 9, after
+  `tests` and before `e2e` (new numbering: 9 fidelity, 10 e2e, 11 review, 12 fix, 13 report). It is
+  mandatory when `design.md` exists; without one it records `skipped: no design`, and without a Flutter SDK
+  the verdict is `unverified`, never `pass`. A `fail` goes back once to `forge-presentation` (layout,
+  icons) or `forge-l10n` (texts); a defect that persists is reported with its owner. No gate.
+- The end of the presentation phase now runs only the cheap checks (analyze, `check_responsive.py`,
+  `check_icons.py`); the full comparison moved to the fidelity phase. The fix phase re-runs
+  `check_icons`, `check_copy` and the static comparison when a fix touches presentation files.
+- `state.json` / `result.json`: `design.fidelity` accepts `unverified` and `skipped` and gains `reason`,
+  `states_compared`, `states_total`, `copy_mismatches` and `icon_mismatches` (all optional).
+- `forge-figma` captures **every** screen and state that has a node (`refs/<screen>-<state>.png`), reads
+  texts from the design context's text nodes into a new Copy table, and reads icons (glyph, family, FILL,
+  wght, GRAD) from the design context into a new Icons table, never from the capture or the story.
+- Icon mapping (`figma-mapping.md` § Icons): FILL 0 → `Icons.<glyph>_outlined` (`Icons.<glyph>_rounded`
+  is the filled glyph); `Symbols.*` only with `design.icons.package: material_symbols`. Constants are
+  checked against the project's SDK; a missing one is a gap.
+- `flutter-reviewer` and `forge-audit` read the fidelity verdict from `design.md` instead of recomputing
+  it; `forge-e2e` states that checkpoint screenshots are not the fidelity mechanism.
+- `forge-metrics` maps a `forge-figma` call after the build phases to the `fidelity` phase.
+- `lint_design.py`: a state without a capture and a References table without a `Capture` column are
+  errors; an icon in Measures without an Icons section is a warning.
+
+### Added
+- `forge-figma/references/visual-verify.md`: the three mandatory layers (static with Copy and Icons, a
+  throwaway widget-test render per state with the app's fonts loaded from `FontManifest.json`, and the
+  responsive matrix 320/390/768 dp × 1.0/1.5/2.0 over every state) and the defect table.
+- `forge-figma/scripts/check_copy.py` (Copy table against the base ARB, gen-l10n or intl_utils) and
+  `check_icons.py` (Icons table against the code and the SDK's `icons.dart` / `material_symbols_icons`),
+  with tests and fixtures.
+- Profile key `design.icons` (`package: material_icons | material_symbols`, `fill_policy: strict | family`);
+  `detect_project.py` reports whether `material_symbols_icons` is declared and actually used.
+- Evals `figma-icon-fill-mapping`, `fidelity-copy-mismatch`, `deliver-fidelity-phase-order`.
+
 ## [0.9.0] - 2026-11-26
 
 ### Added

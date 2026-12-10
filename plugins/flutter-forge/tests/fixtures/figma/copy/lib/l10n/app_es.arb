@@ -1,0 +1,12 @@
+{
+  "@@locale": "es",
+  "newTransferTitle": "Nueva transferencia",
+  "transferSubmit": "Transferir",
+  "transferPreviewError": "No pudimos calcular la vista previa.",
+  "commonRetry": "Reintentar",
+  "transferEarnings": "Ganarías {amount}",
+  "@transferEarnings": {"placeholders": {"amount": {"type": "String"}}},
+  "transferCount": "{count, plural, =0{Sin transferencias} =1{1 transferencia} other{# transferencias}}",
+  "@transferCount": {"placeholders": {"count": {"type": "int"}}},
+  "transferFeeNote": "Sin comisión"
+}

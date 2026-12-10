@@ -56,6 +56,8 @@ PHASE_BY_SKILL = {
     "forge-health": "health",
 }
 REVIEW_PHASES = {"review", "audit", "security", "fix", "report"}
+# forge-figma runs twice in a run: the design phase, and the fidelity phase (verify) after the code exists.
+BUILD_PHASES = {"data", "presentation", "l10n", "tests"}
 NOT_A_PROMPT = ("<task-notification", "<local-command", "<system-reminder", "<bash-")
 COMMAND_NAME = re.compile(r"<command-name>/?(?:flutter-forge:)?(forge-[a-z0-9-]+)</command-name>")
 SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -303,8 +305,17 @@ def weight(tokens: Dict[str, float]) -> float:
 
 
 def phase_markers(session: Dict, phase_log: List[Tuple[dt.datetime, str]]) -> List[Tuple[dt.datetime, str]]:
-    own = [(when, PHASE_BY_SKILL.get(name, name)) for when, name in session["markers"] if name != "forge-metrics"]
-    return sorted(own + phase_log, key=lambda item: item[0])
+    """Skill and phase_log markers in time order. A forge-figma marker after a build phase is `fidelity`."""
+    own = [(when, PHASE_BY_SKILL.get(name, name), True) for when, name in session["markers"] if name != "forge-metrics"]
+    merged = sorted(own + [(when, phase, False) for when, phase in phase_log], key=lambda item: item[0])
+    markers: List[Tuple[dt.datetime, str]] = []
+    built = False
+    for when, phase, from_skill in merged:
+        if from_skill and phase == "design" and built:
+            phase = "fidelity"
+        built = built or phase in BUILD_PHASES
+        markers.append((when, phase))
+    return markers
 
 
 def official_models(session: Dict) -> Dict[str, Dict]:

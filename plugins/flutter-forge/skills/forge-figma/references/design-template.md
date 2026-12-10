@@ -3,7 +3,8 @@
 The file is a **specification**, not a sketch: `forge-presentation` implements from it and does
 not look at the design again. `scripts/lint_design.py` checks the structure; the rules for every
 measure are in `fidelity.md`. Headings may be written in the project's language; the lint accepts
-the Spanish forms (Tokens, Componentes, Pantallas, Medidas, Comportamiento responsivo, Referencias).
+the Spanish forms (Tokens, Componentes, Pantallas, Medidas, Comportamiento responsivo, Textos, Íconos,
+Referencias).
 
 ```markdown
 # Design — <Feature>
@@ -25,6 +26,7 @@ Family: Montserrat (title/*) not in the theme → **gap D-4**
 |---|---|---|---|---|
 | D-1 | #8d4e2a @16% | `primary` (#ff7e2b) @16% | border tint slightly warmer | team |
 | D-4 | Montserrat Medium | DMSans | glyph shapes on titles, values and buttons | team |
+| D-5 | icon `edit_square`, FILL 0 | `Icons.edit_square` (filled) | filled instead of outlined | team (`material_symbols_icons`, or accept the filled one) |
 
 ## Components
 | Figma component | Decision | Widget / path | Notes |
@@ -77,7 +79,8 @@ and tag it `[inferido: motivo]`. *Alignment* uses Flutter's words (`start`, `cen
 | preview error | 12:420 | inline error + "Reintentar" | main |
 
 A state that shares a block with another one (header, chips, progress) does not repeat it: list it in
-*Shares layout with*, and its verdict inherits the shared block's defects once.
+*Shares layout with*, and its verdict inherits the shared block's defects once. Every state with a node
+has its own capture in References (the lint fails otherwise).
 
 ## Responsive behavior
 One rule per row, no alternatives ("maxLines 1 or wrap" forces the implementer to guess). A fraction
@@ -89,11 +92,42 @@ states its reference ("0.75 of the available width", or "of the amount's width")
 | Underline | fixed 268 in the design | `FractionallySizedBox` of the amount width | inferido |
 Devices: phones from 320 dp, tablet, landscape; text scale 1.0 to 2.0 (`fidelity.md` § 4).
 
+## Copy
+Every visible text of every state, read from the **text nodes of the design context** (never from the
+capture). Dynamic parts are written as placeholders with the ARB name (`{amount}`), not the mock value.
+*ARB key* is filled by the blueprint or `forge-l10n` (`—` until then). *Source*: `Figma`, or `HU` with
+the story's text in quotes when the story wins (`HU §5 "Transferir"`); then add the row to
+Differences design ↔ story. `scripts/check_copy.py` compares this table with the base ARB.
+| Node | State | Figma text | ARB key | Source |
+|---|---|---|---|---|
+| 12:351 | main | Nueva transferencia | newTransferTitle | Figma |
+| 12:388 | main | Enviar | transferSubmit | HU §5 "Transferir" |
+| 12:421 | preview error | No pudimos calcular la vista previa | transferPreviewError | Figma |
+| 12:423 | preview error | Reintentar | commonRetry | Figma |
+| 12:362 | main | Ganarías {amount} | transferEarnings | Figma |
+
+## Icons
+Every icon of every state. Material Symbols icons are **text nodes** (a font ligature) whose layer is
+`icon/<name>`: glyph, family, `FILL`, `wght` and `GRAD` come from the design context
+(`font-family`, `fontVariationSettings`), never from the capture or the story. The constant follows
+`figma-mapping.md` § Icons and must exist in the project's SDK (`icons.dart`) or package; when it does
+not, the row cites a gap `D-n`. `scripts/check_icons.py` compares this table with the code.
+| Element | Glyph | Family | FILL | Flutter constant | Source |
+|---|---|---|---|---|---|
+| Date field | calendar_today | Rounded | 0 | `Icons.calendar_today_outlined` (approximate: Material Icons has no Rounded FILL 0) | Figma (node 12:370, wght 400, GRAD 0) |
+| Edit note | edit_square | Rounded | 0 | — (`Icons.edit_square_outlined` does not exist in the SDK) → **gap D-5** | Figma (node 12:372) |
+| Preview error | error | Rounded | 1 | `Icons.error` | Figma (node 12:425) |
+
 ## References
+Column *Capture* is required: one capture per screen and per state with a node (`fidelity.md` § 7),
+named `refs/<screen>-<state>.png`. The render of the fidelity phase goes to `refs/impl/` with the same
+name.
 | Screen / state | Node | Capture |
 |---|---|---|
 | New transfer · result | 12:345 | `refs/new-transfer-result.png` |
+| New transfer · amount below minimum | 12:400 | `refs/new-transfer-amount-below-minimum.png` |
 | New transfer · loading | 12:410 | `refs/new-transfer-loading.png` |
+| New transfer · preview error | 12:420 | `refs/new-transfer-preview-error.png` |
 
 ## Semantics (only when `a11y: on`)
 Omit this section when `off`. Labels per icon-only control, reading order, heading nodes, alt text
@@ -102,6 +136,7 @@ for meaningful images; rules in `forge-presentation/references/accessibility.md`
 |---|---|---|---|
 
 ## Assets
+Illustrations and images only; icons live in § Icons, never as assets.
 | Asset | Source node | Path | Variants |
 |---|---|---|---|
 | empty_transfers.png | 12:500 | assets/images/empty_transfers.png | 1x/2x/3x |
@@ -111,8 +146,18 @@ for meaningful images; rules in `forge-presentation/references/accessibility.md`
 (Without a story: write "No story. Behavior marked `[por confirmar]`.")
 
 ## Accepted differences and verdict
-Filled by the verify step (`fidelity.md` § 6). When a `delta.md` exists in the same folder, it holds
-the detailed verdict and this section only points to it. Verdict per screen/state: pass · pass-with-accepted · fail.
+Filled by the verify step / fidelity phase (`visual-verify.md`). When a `delta.md` exists in the same
+folder, it holds the detailed verdict and this section only points to it. One row **per state**:
+pass · pass-with-accepted · fail · unverified (with the reason). The run's verdict is the worst state.
 | Screen / state | Verdict | Accepted differences (reason) | Defects (owner) |
 |---|---|---|---|
+| New transfer · result | pass-with-accepted | Montserrat → DMSans (D-4); "Enviar" → "Transferir" (story wins) | — |
+| New transfer · loading | fail | — | V-1 (forge-presentation) |
+
+Defects (layers 1–3 of `visual-verify.md`):
+| # | State | Element | Design | Code (`file:line`) | Type | Weight | Evidence | Owner |
+|---|---|---|---|---|---|---|---|---|
+| V-1 | loading | skeleton line 2 | fills the card | `preview_skeleton.dart:31` `width: 280` | layout | high | visual | forge-presentation |
+
+Layers run: static ✓ · visual 4/4 states · responsive 4 states × 9 · `check_copy` 0 · `check_icons` 0.
 ```
