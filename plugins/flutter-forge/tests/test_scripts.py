@@ -241,6 +241,26 @@ class DetectProjectTest(unittest.TestCase):
         self.assertEqual(report["needs_decision"]["router"], ["beamer"])
         self.assertNotIn("http", report["needs_decision"])
 
+    def test_icons_package_is_suggested_only_when_declared_and_used(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        files = {
+            "pubspec.yaml": "name: app\ndependencies:\n  flutter:\n    sdk: flutter\n  material_symbols_icons: ^4.0.0\n",
+            "lib/features/a/presentation/a_page.dart": "Icon(Icons.add_outlined);\n",
+        }
+        for rel, text in files.items():
+            path = os.path.join(tmp, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w") as fh:
+                fh.write(text)
+        icons = json.loads(run("forge-profile", "detect_project.py", tmp).stdout)["icons"]
+        self.assertEqual((icons["material_symbols_declared"], icons["suggested_package"]), (True, "material_icons"))
+        self.assertIn("not assumed", icons["note"])
+        with open(os.path.join(tmp, "lib/features/a/presentation/b_page.dart"), "w") as fh:
+            fh.write("Icon(Symbols.add_rounded);\n")
+        icons = json.loads(run("forge-profile", "detect_project.py", tmp).stdout)["icons"]
+        self.assertEqual(icons["suggested_package"], "material_symbols")
+
 
 class CheckCommentsTest(unittest.TestCase):
     def test_example_app_follows_the_policy(self):

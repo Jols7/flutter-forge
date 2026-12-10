@@ -23,7 +23,7 @@ have not seen the reasoning behind it. Review it as written.
   If none is given, use the run's file list in `.flutter-forge/runs/<slug>/state.json`.
   Failing that, use the diff against the default branch.
 - **Run folder (optional):** `brief.md`, `blueprint.md` and `contract.md` describe the
-  intended behavior. Review against them.
+  intended behavior. Review against them. `design.md` carries the fidelity verdict of phase 9.
 - **Review kind:** `audit`, `security` or `both` (default `both`).
 
 ## How you work
@@ -39,6 +39,11 @@ have not seen the reasoning behind it. Review it as written.
 4. Report only findings with confidence ≥ 0.8, grouped, each with `file:line`, why, a concrete
    fix and the owner skill.
 5. Never print secret values. Give the location and the kind.
+6. **Design fidelity is read, not recomputed.** Take the verdict per state and the open defects from
+   `design.md` § Accepted differences and verdict (or `delta.md` / `fidelity.md` beside it when it points
+   there). Report each open defect as a finding with the owner it already has, and a missing verdict
+   (`null`, or `pass` with no rendered state) as a finding for `forge-deliver`. Do not render screens
+   or re-run the comparison.
 
 ## Output
 

@@ -22,7 +22,7 @@ breaks on small phones, tablets, landscape or large text.
    `.flutter-forge/design/<slug>/`.
 2. Read the `design.*` keys of `.flutter-forge/profile.yaml`: colors and typography accessors, the
    spacing class, the scaffold widget, `widget_catalog`, and the optional `design.fidelity.*` and
-   `design.screenshots`. Also `paths.shared_widgets` and `paths.widgets_barrel`.
+   `design.screenshots`, `design.icons`. Also `paths.shared_widgets`, `paths.widgets_barrel` and `l10n.*`.
 3. Read `brief.md` and the story when they exist; its **Design** section lists the nodes per state.
    With no story, follow `references/modes.md` § With and without a story.
 4. Check that the Figma MCP is available. If it is not connected or needs authorization, tell the
@@ -37,11 +37,17 @@ breaks on small phones, tablets, landscape or large text.
 2. **Metadata** of the frame: child nodes, and the ones per state.
 3. **Design context** for **one full screen per distinct layout**, client framework Flutter/Dart.
    It carries the exact numbers (gaps per nesting level, padding, sizes, radii, type roles, token per
-   text). Read them there; do not estimate from the picture.
+   text). Read them there; do not estimate from the picture. From the same response take:
+   - **texts**: the characters of every text node, for the Copy table (never read text off the capture);
+   - **icons**: every text node with an `icon/*` layer or a `Material Symbols *` / `Material Icons *`
+     family: glyph, family (Outlined, Rounded, Sharp), `FILL`, `wght` and `GRAD` from
+     `fontVariationSettings` (`references/figma-mapping.md` § Icons). Not from the capture, not from the story.
 4. For every other state, request **only the node that changes**. A token used only in that state shows
-   up in its design context (CSS variable); do not call variables again per state.
-5. **Screenshot** of every screen and every state that changes layout, saved to `refs/`
-   (`references/fidelity.md` § 7). It is the reference for the verify step.
+   up in its design context (CSS variable); do not call variables again per state. Its texts and icons go
+   to the Copy and Icons tables too.
+5. **Screenshot of every screen and every state that has a node**, not only the ones that change layout,
+   saved as `refs/<screen>-<state>.png` (`references/fidelity.md` § 7). The fidelity check renders each
+   state and compares it with this capture; a state without one cannot be verified.
 6. If the MCP offers code-connect mappings, read them. A mapped component is an exact reuse.
 
 The returned code (often React + Tailwind) is a **visual reference**, never translated line by line.
@@ -67,8 +73,13 @@ Apply `references/figma-mapping.md`. Key rules:
 - **Material 3 components become Flutter widgets**, not SVG fragments. When the design's measures
   differ from the widget's defaults, decide with `fidelity.md` § 5 and record it.
 - **Colors with no token** (dividers, underlines, tracks): `references/fidelity.md` § 8.
+- **Icons:** map each one with `references/figma-mapping.md` § Icons (FILL 0 → `Icons.<glyph>_outlined`,
+  never `_rounded`; `Symbols.*` only when `design.icons.package` says so) and check that the constant
+  exists in the project's SDK; a missing one is a gap. One row per icon in § Icons.
+- **Copy:** one row per visible text and state in § Copy, with `{placeholder}` for dynamic parts. When the
+  story gives another text, the story wins (`HU "…"` in *Source*) and the difference is recorded.
 - **Assets:** download only real illustrations and images the project lacks; note each path and
-  resolution variants.
+  resolution variants. Icons are not assets.
 - **Component descriptions** in Figma are requirements ("default MXN", "only used in this flow").
 - **Mock data is not data**: use it only to learn formats. Ask when a rule would come from a mock.
 
@@ -89,9 +100,11 @@ fix every error; its summary gives the gap, reuse/extend/create and capture coun
 
 ## Delta and verify
 
-Delta (changes to existing screens) and verify (code against the design, verdict) are in
-`references/modes.md` and `references/fidelity.md` § 6. Both stop before editing code: fixes go to
-`forge-presentation`.
+Delta (changes to existing screens) is in `references/modes.md`. Verify (code against the design, a
+verdict per state; `forge-deliver` phase 9) follows `references/visual-verify.md`: static (Measures,
+Tokens, `scripts/check_copy.py`, `scripts/check_icons.py`), a throwaway render of every state compared with
+its capture, and the responsive matrix over every state. Both stop before editing code: fixes go to
+`forge-presentation` (layout, icons) or `forge-l10n` (texts).
 
 ## CSS mode (pasted Figma CSS, no MCP)
 
@@ -112,6 +125,9 @@ project or palette the CSS belongs to, ask before you map colors.
 | Flattening nested columns into one gap | Keep each level's gap | 24 on the outer level is not 16 + a spacer |
 | Downloading SVG pieces of a progress bar | Native widget styled with tokens | M3 components are not assets |
 | Estimating sizes from the screenshot | Numbers from design context; screenshot as the visual check | Exact measures |
+| Icon variant from the capture or the story; `Icons.x_rounded` for Symbols Rounded FILL 0 | FILL and family from the design context; `Icons.x_outlined` (or `Symbols.x_rounded`) | `_rounded` in Material Icons is a filled glyph |
+| Texts read off the capture, or mock values as copy | Text nodes into § Copy, `{placeholder}` for dynamic parts | `check_copy.py` compares against the ARB |
+| Capturing only the main state | One capture per state with a node | Each state is rendered and compared |
 | Omitting per-element color and type role | One row per element in Measures | The implementer cannot see the design |
 | New widget without checking the catalog | Reuse ladder | Duplicates drift apart |
 | Changing a widget's required params for one design | Optional param with the old default | Existing call sites keep working |
@@ -123,4 +139,7 @@ project or palette the CSS belongs to, ask before you map colors.
 - Write the output files and `refs/`; update the catalog if components were created or extended.
 - With a run folder, update `state.json`: `phase: design`, the gap count and `design.captures`.
 - Report: nodes read and calls made; tokens matched vs gaps (with the decisions needed); components
-  reused / extended / created; captures saved; assets; design–story differences; the lint summary.
+  reused / extended / created; captures saved (per state); icons and their variant; copy rows; assets;
+  design–story differences; the lint summary.
+- In verify mode: the verdict per state, the defect table with owners, and which layers ran
+  (`unverified` when the render could not run).

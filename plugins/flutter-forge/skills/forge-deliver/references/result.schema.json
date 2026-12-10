@@ -364,7 +364,7 @@
     },
     "design": {
       "type": "object",
-      "description": "Present when a design.md exists (forge-figma). Optional: older results omit it.",
+      "description": "Written by the fidelity phase (phase 9). With no design.md it holds only fidelity.verdict 'skipped' and its reason. Optional: older results omit it.",
       "properties": {
         "file": {
           "type": "string"
@@ -381,12 +381,37 @@
           "type": "object",
           "properties": {
             "verdict": {
+              "description": "unverified: flutter test could not run, so nothing was rendered (never pass). skipped: no design.md. not-run: kept for results written before the fidelity phase existed.",
               "enum": [
                 "pass",
                 "pass-with-accepted",
                 "fail",
+                "unverified",
+                "skipped",
                 "not-run"
               ]
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why the verdict is skipped or unverified, e.g. 'no design' or 'flutter SDK not available'"
+            },
+            "states_compared": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "States rendered and compared against their Figma capture"
+            },
+            "states_total": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "States in design.md (the States table plus each screen's main state)"
+            },
+            "copy_mismatches": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "icon_mismatches": {
+              "type": "integer",
+              "minimum": 0
             },
             "defects": {
               "type": "integer",

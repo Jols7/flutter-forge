@@ -95,7 +95,7 @@ nothing in widget trees that the code already says. `///` goes on shared widgets
 
 ## Step 4 — Verify
 
-Run `quality.analyze_command` until it is clean, and format only with the project's `quality.format_command` (never a bare `dart format` when the project uses another line length; revert any file you did not touch). Then run `../forge-audit/scripts/check_presentation.py` and `../forge-audit/scripts/check_responsive.py` on the files you wrote and fix their findings. Widget and state tests come from
+Run `quality.analyze_command` until it is clean, and format only with the project's `quality.format_command` (never a bare `dart format` when the project uses another line length; revert any file you did not touch). Then run `../forge-audit/scripts/check_presentation.py` and `../forge-audit/scripts/check_responsive.py` on the files you wrote and fix their findings. When `design.md` has an Icons table, also run `../forge-figma/scripts/check_icons.py <design.md> --root . --files <files you wrote>` and fix the glyph or variant it reports (the mapping is `../forge-figma/references/figma-mapping.md` § Icons). Widget and state tests come from
 `forge-tests`. When this skill runs alone, offer to run it next.
 
 ## Anti-patterns

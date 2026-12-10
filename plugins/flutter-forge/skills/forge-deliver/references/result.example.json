@@ -5,7 +5,7 @@
   "status": "completed-with-gaps",
   "mode": "unattended",
   "project": {"path": "apps/mobile", "package": "forge_demo", "preset": "clean", "state": "bloc", "architecture_mode": "new"},
-  "phases_completed": ["requirements", "contract", "blueprint", "data", "presentation", "l10n", "tests", "e2e", "review", "fix", "report"],
+  "phases_completed": ["requirements", "design", "contract", "blueprint", "data", "presentation", "l10n", "tests", "fidelity", "e2e", "review", "fix", "report"],
   "acceptance_criteria": [
     {"id": "AC-1", "status": "implemented-tested", "tests": ["patrol_test/flows/transfer_test.dart"]},
     {"id": "AC-6", "status": "pending-gap"}
@@ -42,8 +42,9 @@
     "commits": [{"sha": "a1b2c3d", "message": "feat(mobile): add transfers data layer"}]
   },
   "design": {
-    "file": ".flutter-forge/runs/new-transfer/design.md", "gaps": 2, "captures": 3,
-    "fidelity": {"verdict": "pass-with-accepted", "defects": 0, "accepted": 2},
+    "file": ".flutter-forge/runs/new-transfer/design.md", "gaps": 2, "captures": 4,
+    "fidelity": {"verdict": "pass-with-accepted", "states_compared": 4, "states_total": 4,
+                 "copy_mismatches": 0, "icon_mismatches": 0, "defects": 0, "accepted": 2},
     "responsive": {"check": 0, "matrix": "passed"}
   },
   "report": ".flutter-forge/runs/new-transfer/report.md"

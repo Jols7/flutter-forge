@@ -36,7 +36,7 @@ constraints:
 | `project` | Folder with `pubspec.yaml`. Its `.flutter-forge/profile.yaml` is created on first use (with `adopt` for existing apps, in unattended mode) |
 | `sources.story` | `none` lets the agent draft the story from `feature` + constraints. Every business number it cannot source becomes an open question |
 | `mode` | `unattended`: no questions, assumptions recorded, `blocked` on blocking gaps, auto-fix of critical/high only |
-| `phases` | Subset semantics: phases run in pipeline order. Phases whose inputs are missing are skipped and listed in `result.json` |
+| `phases` | Subset semantics: phases run in pipeline order. Phases whose inputs are missing are skipped and listed in `result.json`. `fidelity` (between `tests` and `e2e`) is never omitted: with no `design.md`, `result.json.design.fidelity.verdict` is `skipped` |
 | `git` | `none`: nothing; the message is proposed in `proposed_commit`. `commit`: Conventional Commits with scope `mobile` on a `<type>/<HU>-<slug>` branch, no push. `pr`: also pushes and opens a PR (body *Qué / Por qué / Dónde revisar*); never merges. A project with its own convention keeps it |
 | `explain` | Depth of `why[]` and `review_points[]` ("Por qué / Dónde revisar"): `none` empty, `brief` 1–3 each, `full` every gate decision with alternatives (since v0.2.0) |
 | `baseline_estimate_hours` | Optional (since v0.7.0). Stored in `state.json`; `forge-metrics` uses it to compute savings. Omit it when there is no estimate made before the run |

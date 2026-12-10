@@ -96,6 +96,11 @@ design:
   fidelity:                                # optional overrides of forge-figma/references/fidelity.md § 2
     alignment_offset_dp: 8                 # accepted absolute offset of an aligned element
     visual_extent_dp: 4                    # accepted gap between Figma's frame and the painted shape
+  icons:                                   # optional; mapping in forge-figma/references/figma-mapping.md § Icons
+    package: material_icons                # material_icons (Icons.*) | material_symbols (material_symbols_icons, Symbols.*):
+                                           # material_symbols only when the package is declared AND used in lib/
+    fill_policy: strict                    # strict: FILL 1 → Icons.<glyph> | family: FILL 1 may use Icons.<glyph>_rounded/_sharp
+                                           # to follow a Rounded/Sharp design (an approximation). FILL 0 is always _outlined
 
 requirements:
   template: default                        # default (hu-v1) | path to a template (.flutter-forge/templates/hu.md);

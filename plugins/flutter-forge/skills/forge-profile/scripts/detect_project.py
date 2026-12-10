@@ -192,6 +192,18 @@ def detect_l10n(root: str, pubspec_text: str, sections: Dict[str, List[str]]) ->
     return {"pipeline": pipeline, "arb_files": arbs}
 
 
+def detect_icons(root: str, files: List[str], deps: List[str]) -> Dict[str, object]:
+    """Which icon set new code should use. Declared is not used: suggest Symbols only when both hold."""
+    counts = count_usage(root, files, {"symbols": r"\bSymbols\.\w+", "icons": r"\bIcons\.\w+"})
+    declared = "material_symbols_icons" in deps
+    suggested = "material_symbols" if declared and counts["symbols"] > 0 else "material_icons"
+    report: Dict[str, object] = {"material_symbols_declared": declared, "files_using_symbols": counts["symbols"],
+                                 "files_using_icons": counts["icons"], "suggested_package": suggested}
+    if declared and not counts["symbols"]:
+        report["note"] = "material_symbols_icons is declared but no file uses Symbols.*: not assumed as the convention"
+    return report
+
+
 def main(argv: List[str]) -> int:
     args = [a for a in argv if not a.startswith("--")]
     pretty = "--pretty" in argv
@@ -263,6 +275,7 @@ def main(argv: List[str]) -> int:
             "lints": [p for p in ("flutter_lints", "very_good_analysis", "lints", "dart_code_metrics", "custom_lint", "riverpod_lint") if p in dev_deps],
         },
         "patrol_config": "patrol" in sections,
+        "icons": detect_icons(root, files, deps),
         "l10n": l10n_report,
         "flavors": detect_flavors(files),
         "structure": {

@@ -1,6 +1,6 @@
 ---
 name: forge-deliver
-description: Deliver a complete Flutter feature end to end with flutter-forge. The pipeline runs profile → requirement brief (Gate 1) → Figma design → API contract → class blueprint (Gate 2) → domain/data and presentation code → l10n → unit/widget tests → Patrol E2E → independent code audit and security review (Gate 3) → approved fixes → traceability report and result.json. It works interactively or unattended (when called by an orchestrator), can run a subset of phases, and resumes interrupted runs from .flutter-forge/runs/<slug>/. Use it when the user asks to implement, build or "bajar" a full feature, flow or user story, gives a story plus a design and/or endpoints, says "implementa el flujo", "baja este requerimiento completo", "de la HU al código", "entrega el feature con pruebas y auditoría", or continues a previous run.
+description: Deliver a complete Flutter feature end to end with flutter-forge. The pipeline runs profile → requirement brief (Gate 1) → Figma design → API contract → class blueprint (Gate 2) → domain/data and presentation code → l10n → unit/widget tests → design fidelity check → Patrol E2E → independent code audit and security review (Gate 3) → approved fixes → traceability report and result.json. It works interactively or unattended (when called by an orchestrator), can run a subset of phases, and resumes interrupted runs from .flutter-forge/runs/<slug>/. Use it when the user asks to implement, build or "bajar" a full feature, flow or user story, gives a story plus a design and/or endpoints, says "implementa el flujo", "baja este requerimiento completo", "de la HU al código", "entrega el feature con pruebas y auditoría", or continues a previous run.
 ---
 
 # forge-deliver
@@ -44,26 +44,38 @@ skill's rules.
 | 3 | contract | forge-api-contract | collection/spec/pasted endpoints (skip if no data) | `contract.md`, fixtures | — |
 | 4 | blueprint | forge-blueprint | brief (+ design, contract) | `blueprint.md` | **Gate 2** classes + test plan |
 | 5 | data | forge-data-layer | blueprint, contract | code | — |
-| 6 | presentation | forge-presentation | blueprint, design | code + visual check | — |
+| 6 | presentation | forge-presentation | blueprint, design | code + cheap checks (analyze, responsive, icons) | — |
 | 7 | l10n | forge-l10n | blueprint keys | ARB + generated | — |
 | 8 | tests | forge-tests | blueprint test plan, fixtures | tests, `tests.md` | — |
-| 9 | e2e | forge-e2e | flow from brief; device + credentials; test keys from the blueprint | flow test | — |
-| 10 | review | forge-audit + forge-security (via flutter-reviewer) | file list | `findings.md` | **Gate 3** which findings to fix |
-| 11 | fix | owner skill of each finding | approved findings | code, re-run checks | — |
-| 12 | report | this skill | everything | `report.md`, `result.json` | — |
+| 9 | fidelity | forge-figma (verify, `../forge-figma/references/visual-verify.md`) | `design.md`, code, l10n done, fixtures/mocks of phase 8 (skip only as `skipped: no design`) | verdict per state in `design.md`, `refs/impl/` | — |
+| 10 | e2e | forge-e2e | flow from brief; device + credentials; test keys from the blueprint | flow test | — |
+| 11 | review | forge-audit + forge-security (via flutter-reviewer) | file list | `findings.md` | **Gate 3** which findings to fix |
+| 12 | fix | owner skill of each finding | approved findings | code, re-run checks | — |
+| 13 | report | this skill | everything | `report.md`, `result.json` | — |
 
 Rules between phases:
 - After each phase, update `state.json`: `completed`, `next_phase`, files and counts. The run
   must be resumable from any point in a new session.
 - **When a phase starts,** append it to `phase_log` with the time from `date -u`. Every time in
   `state.json` comes from that command (`references/run-state.md`).
-- **Visual check (end of 6, only when `design.md` exists).** Run the static comparison of
-  `forge-figma/references/fidelity.md` § 6 (Measures table against the code, nested gaps kept), run
-  `forge-audit/scripts/check_responsive.py` on the files written, and write the verdict and accepted
-  differences into `design.md`. A `fail` goes back to `forge-presentation` once; if it persists, report
-  it as a defect with its owner and continue. Record `design` in `state.json` and `result.json`.
-  No phase is added: `phases` and the metrics mapping are unchanged.
-- **Tests failing (8–9).** Fix and re-run, up to 3 cycles per failure (the rule in
+- **Cheap checks (end of 6, only when `design.md` exists).** Run analyze,
+  `../forge-audit/scripts/check_responsive.py` and `../forge-figma/scripts/check_icons.py` on the files
+  written, and fix what they report before leaving the phase. Nothing more: the full comparison with the
+  design lives in phase 9, once the texts (phase 7) and the fixtures and mocks (phase 8) exist.
+- **Fidelity (9) is mandatory when `design.md` exists.** Follow
+  `../forge-figma/references/visual-verify.md`: three layers (static, visual render per state, responsive
+  matrix over every state), one verdict per state in `design.md` § Accepted differences and verdict, and
+  the `design` block in `state.json` and `result.json`. It needs no device, so it never waits for e2e.
+  - No `design.md` → record `fidelity: skipped` with the reason `no design`; never skip it silently.
+  - `flutter test` cannot run (no SDK, no project build) → the verdict is `unverified`, never `pass`;
+    the static layer still runs and its defects still count.
+  - `fail` → go back **once** to the owner: `forge-presentation` for layout and icons, `forge-l10n` for
+    texts. Re-run the tests of the files touched, then repeat phase 9. If a defect persists, record it with
+    its owner and continue: the reviewer reads it and Gate 3 decides.
+  - No gate: interactive and unattended runs behave the same.
+  - Copy conflict between the design and the story: the story wins (forge-figma's rule); record it in
+    `design.md` § Differences design ↔ story as an accepted difference, not a defect.
+- **Tests failing (8 and 10).** Fix and re-run, up to 3 cycles per failure (the rule in
   `forge-tests`), and count each cycle in `retries`. After that, continue to the review and mark
   the run `status: failing-tests`. Never hide a failure.
 - **E2E prerequisites missing** (no device or no credentials), or the runner exits `4` (no
@@ -83,7 +95,7 @@ Rules between phases:
 Record each answer in `state.json` (`gates`, with `changed` when the person altered what you
 proposed), and in the brief's or blueprint's **Decisions**, with the date.
 
-## Review (phase 10): independent when possible
+## Review (phase 11): independent when possible
 
 - **Main session** (you can launch agents): start the `flutter-reviewer` agent and give it
   the project path, the run folder, the scope (the run's file list) and `kind: both`. Wait
@@ -92,23 +104,28 @@ proposed), and in the brief's or blueprint's **Decisions**, with the date.
   Set `review.independent: false` in `result.json`, and recommend that the orchestrator run
   `flutter-reviewer` separately.
 
-## Fix (phase 11)
+## Fix (phase 12)
 
 For each approved finding, apply the fix with its owner skill's rules. Then:
 1. re-run analyze;
 2. re-run the tests of the affected files;
 3. re-run the specific check that found it (`check_layers`, `scan_secrets`,
-   `check_platform_config`).
+   `check_platform_config`);
+4. if the fix touched presentation files and `design.md` exists, re-run the cheap fidelity checks:
+   `../forge-figma/scripts/check_icons.py`, `../forge-figma/scripts/check_copy.py` and the static
+   comparison (`../forge-figma/references/visual-verify.md` § 1). Render again (§ 2) only when the fix
+   changed layout. Update the verdict in `design.md` and the `design` block if it changed.
 
 Mark each finding `fixed` / `wontfix` (with the reason) / `deferred`. Do **not** re-run the
 whole review unless the fixes were broad, meaning they touched more than ~30 % of the scope.
 
-## Report (phase 12)
+## Report (phase 13)
 
 - Write `report.md` from `references/report-template.md`, in the profile's
   `requirements.language`. It covers:
   - AC → implementation → test traceability;
-  - the design mapping, the fidelity verdict (with accepted differences) and the responsive check;
+  - the design mapping, the fidelity verdict per state (with accepted differences and open defects)
+    and the responsive check;
   - the files;
   - the mocked routes;
   - tests and coverage;
@@ -144,6 +161,8 @@ whole review unless the fixes were broad, meaning they touched more than ~30 % o
 | Fix everything the review found without asking | Gate 3 (or only critical/high when unattended) | The person decides the scope |
 | Re-run every phase on resume | Continue from `next_phase` | Time and context |
 | Report "done" with failing or unrun tests | `status: failing-tests` / `pending-run` with output | Honest status |
+| Close a run with `fidelity: null`, or `pass` without rendering | Phase 9 always records a verdict: `skipped: no design`, `unverified` without SDK | A design nobody compared is not a pass |
+| Loop presentation ↔ fidelity until it passes | One return to the owner, then report the defect | Gate 3 decides the rest |
 | Commit or push by default | Propose the message; act only when asked or authorized | Git actions are the person's call |
 | "Por qué: implemented the feature" / "Dónde revisar: all files" | Concrete decisions with alternatives; `file:line` with a reason | The person reviews where the risk is, not everything |
 

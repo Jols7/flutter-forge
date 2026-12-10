@@ -185,7 +185,14 @@ always (ADR 0010), not only with `a11y: on`. Rules and targets: `../../forge-pre
 - Do pages scroll, forms stay reachable with the keyboard open, and lists use builders?
 - Did `forge-tests` run the responsive matrix for the new or changed pages and text-holding shared
   widgets (`../../forge-tests/references/widget-tests.md` § Responsive matrix)?
-- **When a `design.md` exists:** does it carry a verdict (`pass`, `pass-with-accepted`, `fail`), and are the
-  accepted differences listed with their reason? Spot-check three rows of its Measures table against the
-  code (gap, type role, color token) and that nested gaps were not flattened. Do not re-derive the
-  tolerance: it lives in `../../forge-figma/references/fidelity.md`.
+- **When a `design.md` exists:** read the verdict per state that the fidelity phase wrote in
+  § Accepted differences and verdict (`pass`, `pass-with-accepted`, `fail`, `unverified`), or in the
+  `delta.md` / `fidelity.md` it points to. Do not render, re-compare or re-derive the tolerance (it
+  lives in `../../forge-figma/references/fidelity.md`): the method is
+  `../../forge-figma/references/visual-verify.md`, and it already ran.
+  - Each open defect becomes a finding with the owner and weight the table gives it.
+  - No verdict, a verdict per screen but not per state, or `pass` with no state rendered: one finding
+    for `forge-deliver` (the phase did not run as required).
+  - `unverified` is not a defect of the code: report it as a note with its reason.
+  - Spot-check three rows of the Measures table against the code (gap, type role, color token) and that
+    nested gaps were not flattened, only to confirm the verdict is credible.

@@ -74,7 +74,7 @@ flowchart LR
 | 2 Contract | forge-api-contract | `contract.md` + `test/fixtures/` | — |
 | 3 Blueprint | forge-blueprint | `blueprint.md` | **Gate 2**: classes and test plan |
 | 4 Implement | forge-data-layer → forge-presentation → forge-l10n | code | — |
-| 5 Test | forge-tests → forge-e2e | `tests.md` | — |
+| 5 Test | forge-tests → forge-figma verify (fidelity, [ADR 0012](adr/0012-fidelity-phase.md)) → forge-e2e | `tests.md`, verdict per state in `design.md` | — |
 | 6 Review | forge-audit + forge-security (in flutter-reviewer) | `findings.md` | **Gate 3**: which findings to fix |
 | 7 Fix | the skill that owns each finding | code + re-run tests | — |
 | 8 Report | forge-deliver | `report.md` + `result.json` | — |

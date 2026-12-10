@@ -29,7 +29,11 @@ The JSON report contains:
 - the architecture guess, with evidence and confidence;
 - features, flavors, l10n pipeline and test setup;
 - `conventions_signals`, i.e. counts of patterns such as a service locator inside state
-  managers, a manual auth header, or thrown strings.
+  managers, a manual auth header, or thrown strings;
+- `icons`: whether `material_symbols_icons` is declared, how many files use `Symbols.*` and
+  `Icons.*`, and the suggested `design.icons.package`. Suggest `material_symbols` only when the package
+  is declared **and** used; declared but unused stays `material_icons`, reported as a note (never assume
+  the package is the convention).
 
 Then confirm the guess by opening **one** representative feature end to end: page → state
 → repository → API/data source → DTO. The script finds structure; only reading code shows
@@ -69,7 +73,8 @@ comments in the profile and in the run's open questions. A non-empty `needs_deci
 
 1. **`profile.yaml`.** Start from the template in `references/profile-schema.md`. Fill it from the detection
    and the answers, including `naming.mapper_method` from the report's `naming` when it is not
-   `toEntity`. Delete keys that only repeat the default. Keep the comments that explain
+   `toEntity`. Write `design.icons.package` from the report's `icons.suggested_package` when it is not
+   the default. Delete keys that only repeat the default. Keep the comments that explain
    non-obvious values.
 2. **`layers.json`.** Needed in two cases: the preset is `layered`/`custom`, or the paths differ
    from the preset's (for example `lib/screens/**` instead of `lib/features/**`). Follow
