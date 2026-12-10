@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-09
+
 Additive for the orchestrator contract (`result.json` keeps `schema: 1`; every new field is optional), with
 one behavior change: `forge-deliver` has a new phase, so **`phases` / `phases_completed` gain `fidelity`**
 and the pipeline has 13 phases instead of 12. Orchestrators that hardcode the phase list must add it.
